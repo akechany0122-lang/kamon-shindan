@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家紋診断 〜血統の叙事詩〜</title>
+    <style>
+        :root {
+            --modern-bg: #fdfdfb;
+            --modern-black: #1a1a1a;
+            --modern-gold: linear-gradient(45deg, #af8e44, #e9d5a3, #af8e44);
+            --gold-static: #c5a059;
+            --modern-gray: #444444;
+            --font-family: "HiraMinProN-W3", "Yu Mincho", "MS PMincho", serif;
+        }
+
+        body { 
+            background-color: var(--modern-bg); 
+            color: var(--modern-black); 
+            font-family: var(--font-family); 
+            margin: 0; 
+            overflow: hidden; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+        }
+
+        /* 背景：浮遊家紋 */
+        #modern-bg-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.15; pointer-events: none; }
+        .floating-kamon { position: absolute; width: 80px; filter: grayscale(100%); animation: modernFloat linear infinite; }
+        @keyframes modernFloat { 0% { transform: translateY(110vh) rotate(0deg); } 100% { transform: translateY(-20vh) rotate(360deg); } }
+
+        /* 金粉エフェクト */
+        #gold-dust-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; display: none; }
+        .dust { position: absolute; background: var(--gold-static); border-radius: 50%; opacity: 0.6; animation: dustFall linear infinite; }
+        @keyframes dustFall { 0% { transform: translateY(-10px) translateX(0); opacity: 0; } 50% { opacity: 0.8; } 100% { transform: translateY(100vh) translateX(20px); opacity: 0; } }
+
+        /* メインラッパー：白い枠を完全に消去 */
+        #main-wrapper { 
+            width: 90%; 
+            max-width: 800px; 
+            text-align: center; 
+            background: transparent; /* 背景を透明に */
+            padding: 20px; 
+            max-height: 95vh; 
+            overflow-y: auto; 
+            position: relative; 
+            z-index: 10; 
+            scrollbar-width: none; /* スクロールバーを隠す(Firefox) */
+        }
+        #main-wrapper::-webkit-scrollbar { display: none; } /* スクロールバーを隠す(Chrome/Safari) */
+        
+        .fade-in-out { transition: opacity 1.2s ease; opacity: 1; }
+        .fade-hidden { opacity: 0; }
+
+        h1 { font-size: 2.5rem; font-weight: 300; letter-spacing: 1.5rem; margin: 0; text-shadow: 0 0 15px rgba(255,255,255,0.8); }
+        .subtitle { font-size: 0.75rem; color: var(--gold-static); letter-spacing: 0.8rem; margin: 30px 0 60px; }
+        
+        .btn-modern { background: rgba(255,255,255,0.4); border: 1px solid #999; padding: 22px 45px; cursor: pointer; transition: 0.6s; font-family: inherit; margin: 15px; letter-spacing: 0.3rem; font-size: 0.95rem; color: var(--modern-black); backdrop-filter: blur(5px); }
+        .btn-modern:hover { border-color: var(--modern-black); background: rgba(0,0,0,0.05); transform: translateY(-2px); }
+
+        .btn-download { border: 1px solid var(--gold-static); color: var(--gold-static); font-size: 0.85rem; padding: 12px 24px; margin-top: 10px; margin-bottom: 40px; }
+
+        .q-text { font-size: 1.7rem; margin-bottom: 80px; font-weight: bold; line-height: 2.5; letter-spacing: 0.15rem; }
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 25px; max-width: 550px; margin: 0 auto; }
+
+        /* 結果画面 */
+        .result-kamon-box { width: 240px; height: 240px; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; }
+        #res-img { width: 200px; height: 200px; object-fit: contain; animation: inkFade 4.5s ease-out forwards; filter: drop-shadow(0 0 10px rgba(0,0,0,0.1)); }
+        @keyframes inkFade { 0% { opacity: 0; filter: blur(20px); transform: scale(0.8); } 100% { opacity: 1; filter: blur(0); transform: scale(1); } }
+        
+        .res-name-modern { font-size: 2.4rem; background: var(--modern-gold); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 50px; display: block; font-weight: bold; letter-spacing: 0.5rem; }
+        .res-desc-modern { font-size: 1rem; line-height: 2.6; color: var(--modern-gray); text-align: left; padding: 50px 20px; border-top: 1px solid rgba(197, 160, 89, 0.5); border-bottom: 1px solid rgba(197, 160, 89, 0.5); margin-bottom: 60px; min-height: 350px; white-space: pre-wrap; letter-spacing: 0.05rem; }
+        
+        @media (max-width: 600px) { h1 { font-size: 1.8rem; letter-spacing: 0.8rem; } .q-text { font-size: 1.3rem; } .res-name-modern { font-size: 1.8rem; } }
+    </style>
+</head>
+<body>
+
+<div id="modern-bg-container"></div>
+<div id="gold-dust-container"></div>
+
+<div id="main-wrapper">
+    <div id="screen-start">
+        <h1>家紋診断</h1>
+        <div class="subtitle">THE ANCESTRAL HERITAGE</div>
+        <p style="font-size: 1rem; line-height: 3; color: var(--modern-gray); letter-spacing: 0.15rem;">
+            其方の血筋に眠る精神を呼び覚まし、<br>
+            現代まで受け継がれし「真の紋」を<br>
+            静寂の問いの果てに紐解かん。
+        </p>
+        <button class="btn-modern" onclick="startQuiz()" style="margin-top: 50px;">鑑定を開始する</button>
+    </div>
+
+    <div id="screen-quiz" style="display:none;" class="fade-in-out">
+        <div id="q-text" class="q-text"></div>
+        <div id="options" class="options-grid"></div>
+    </div>
+
+    <div id="screen-loading" style="display:none;">
+        <p style="letter-spacing: 1.5rem; font-size: 1.1rem; color: var(--gold-static); font-weight: bold;">血統を遡っております...</p>
+    </div>
+
+    <div id="screen-result" style="display:none;">
+        <div class="result-kamon-box">
+            <img id="res-img" src="" alt="診断結果の家紋">
+        </div>
+        <button id="download-btn" class="btn-modern btn-download">家紋を保存する</button>
+        <span id="res-name" class="res-name-modern"></span>
+        <div id="res-desc" class="res-desc-modern"></div>
+        <button class="btn-modern" onclick="location.reload()">再び鑑定を行う</button>
+    </div>
+</div>
+
+<script>
+    const types = ["enfj","infj","entj","infp","esfj","estj","entp","esfp","estp","enfp","istj","intp","intj","isfp","isfj","istp"];
+
+    function initBg() {
+        const container = document.getElementById('modern-bg-container');
+        for (let i = 0; i < 18; i++) {
+            const img = document.createElement('img');
+            img.src = `${types[Math.floor(Math.random() * types.length)]}.png`;
+            img.className = 'floating-kamon';
+            img.style.left = `${Math.random() * 95}vw`;
+            img.style.animationDuration = `${35 + Math.random() * 25}s`;
+            img.style.animationDelay = `${Math.random() * -15}s`;
+            container.appendChild(img);
+        }
+    }
+
+    function createGoldDust() {
+        const container = document.getElementById('gold-dust-container');
+        container.style.display = 'block';
+        for (let i = 0; i < 70; i++) {
+            const dust = document.createElement('div');
+            dust.className = 'dust';
+            const size = Math.random() * 4 + 1 + 'px';
+            dust.style.width = size; dust.style.height = size;
+            dust.style.left = Math.random() * 100 + 'vw';
+            dust.style.animationDuration = Math.random() * 5 + 3 + 's';
+            dust.style.animationDelay = Math.random() * 5 + 's';
+            container.appendChild(dust);
+        }
+    }
+
+    initBg();
+
+    const questions = [
+        { q: "家門を包む空気は、どのような色か？", a: [["活気に満ち、常に誰かの声が響いている", "E"], ["静謐を湛え、個々の時間が深く流れている", "I"]] },
+        { q: "一族が道を定める際、何を道標とするか？", a: [["揺るぎなき事実と、冷徹なまでの理（ことわり）", "T"], ["心の機微と、和を尊ぶ情愛の響き", "F"]] },
+        { q: "日々の営みの根底にあるのは、どちらか？", a: [["連綿と続く習慣を守り、秩序を重んじる", "S"], ["未来を見据え、新たな予感と可能性を追う", "N"]] },
+        { q: "一族の行事や予定への向き合い方は？", a: [["準備を美徳とし、結末までを丹念に描く", "J"], ["その場の彩りを愛し、成り行きを愉しむ", "P"]] },
+        { q: "家門以外との縁、どう結んでいくか？", a: [["門戸を広く開き、多くの出会いを吉兆とする", "E"], ["内なる絆を研ぎ澄まし、真の縁を深く育む", "I"]] },
+        { q: "交わされる言葉の奥に眠るものは？", a: [["確かな手触りのある、現実的な知恵", "S"], ["目には見えぬ、理想や大いなる展望", "N"]] },
+        { q: "困難が立ちふさがった時、どう振る舞う？", a: [["理を以て分析し、最適なる解を導き出す", "T"], ["痛みを分かち合い、精神の灯を絶やさぬ", "F"]] },
+        { q: "生活空間を整える際、一族が尊ぶのは？", a: [["あるべき場所にある、静かなる整列", "J"], ["使い手の息遣いを感じる、柔軟な余白", "P"]] }
+    ];
+
+    const kamonData = {
+        "ENFJ": { name: "慶事継承の紋", desc: "【家門の精神】一族の節目や「記念日をちゃんと祝う」温かな文化を、甘美な喜びの象徴である「ケーキ」の意匠に込めた紋です。\n\n【血統の特質】他者の感情に寄り添い、家族という小さな共同体をひとつの理想郷へと導く慈愛の家系です。一人ひとりの喜びを自分のこととして祝う献身さが、一族の絆を鉄壁なものにします。\n\n【未来への使命】其方が放つ光は、暗闇に迷う身内を導く灯台となります。伝統とは、形式ではなく「愛を伝え続けること」そのもの。分かち合う精神を誇りとせよ。" },
+        "INFJ": { name: "深慮遠謀の紋", desc: "【家門の精神】一族が尊ぶ「静かな時間」と、内なる真実を深く見つめる「まぶた」を静謐なる意匠とした紋です。\n\n【血統の特質】表面的な言葉の裏にある「本質」を鋭く察知する家系です。個の時間を尊重し、深い思索の中で家族の未来を予見します。言葉数は少なくとも、その眼差しには深い愛と信念が宿っています。\n\n【未来への使命】世俗の喧騒に惑わされることなく、一族の精神的な気高さを守り抜くこと。静寂の中にこそ、其方の家系が守るべき真理が眠っています。" },
+        "ENTJ": { name: "進取果断の紋", desc: "【家門の精神】「時間が分単位で決まっている」という、一分の隙もない規律を、時を支配する「時計」の姿に託した紋です。\n\n【血統の特質】強靭な意志と圧倒的な統率力で、荒波を越えていく開拓者の家系です。家族一人ひとりの能力を最大化し、共に高い目標を達成することに無上の喜びを感じます。停滞を嫌い、常に進化を止めません。\n\n【未来への使命】其方の家系において「停滞」は「退化」と同義です。時代に合わせ仕組みを刷新し続け、一族を盤石の繁栄へと導く軍師であれ。" },
+        "INFP": { name: "古記追想の紋", desc: "【家門の精神】「思い出のものを大切にとっている」という、時間に色を付けるような愛着を「手紙」の形に刻んだ紋です。\n\n【血統の特質】豊かな感受性と、独自の確固たる美学を持つ家系です。過去の思い出を単なる遺物ではなく、今日を生きるための力強い糧とします。家族それぞれの「個性」を何よりも愛おしく想い、自由に羽ばたくことを願います。\n\n【未来への使命】効率的な世界で失われがちな「心の手触り」を守ること。其方の家系が紡ぐ物語こそが、一族の歴史を彩る真の家宝となります。" },
+        "ESFJ": { name: "和楽共食の紋", desc: "【家門の精神】「家族で食卓を囲む」という、最も原初的で深い結束を「お椀と手」に込めた伝統の紋です。\n\n【血統の特質】調和を何よりの美徳とし、周囲への細やかな配慮と献身で家門を支える柱石の家系です。共に食事をし、今日あった出来事を分かち合う。その当たり前の日常を完璧に整えることが、この一族の至上命題です。\n\n【未来への使命】「礼節」と「感謝」を形にして伝え続けること。其方が整える温かな食卓こそが、一族の精神的な故郷となります。" },
+        "ESTJ": { name: "規律分掌の紋", desc: "【家門の精神】「役割分担が明確に決まっている」という、美しい組織のあり方を「チェックマーク」に象徴させた紋です。\n\n【血統の特質】公正さと誠実さを武器に、現実世界で確かな成果を積み上げる実力派の家系です。各々が責任を全うし、互いの領域を尊重することで、揺るぎない安定を築きます。信頼こそが最大の資産です。\n\n【未来への使命】先人が築いた秩序を誇りに思い、それをより強固にして次代へ繋ぐこと。其方の誠実さが、一族の名誉を永遠のものにします。" },
+        "ENTP": { name: "知略千変の紋", desc: "【家門の精神】「家のあちこちにメモがある」という、尽きることのない探究心と好奇心を「メモ」の姿に表した紋です。\n\n【血統の特質】常識に縛られず、変化を楽しみ、知恵を絞って道を切り拓く革新的な家系です。会話は常に刺激に満ち、新たな発想が家運を押し上げます。失敗すらも「実験」として愉しむ強靭な楽観主義が宿っています。\n\n【未来への使命】現状に安住することなく、知的な冒険を推奨する文化を守ること。其方の自由な発想が、一族を未知の繁栄へと導きます。" },
+        "ESFP": { name: "歓喜共楽の紋", desc: "【家門の精神】「みんなで賑わいながらテレビを見る」という、飾らない笑顔と共感の時間を「テレビを見る家族」として意匠化した紋です。\n\n【血統の特質】五感を震わせ、今この瞬間を最大限に愉しむエネルギーに満ちた家系です。家族の表情、声のトーンに敏感で、場を瞬時に明るくする天性の才を持っています。生きる喜びを体現する存在です。\n\n【未来への使命】どんな時も「愉しむ心」を忘れないこと。其方が放つポジティブな輝きが、一族に絶え間ない幸運を引き寄せ続けます。" },
+        "ESTP": { name: "駆逐先陣の紋", desc: "【家門の精神】「週末はドライブに出かける」という、一族のアクティブな行動力を「車」に象徴させた紋です。\n\n【血統の特質】理論よりも体験、思考よりも行動を尊ぶ、実戦能力に長けた家系です。危機を鋭く察知し、瞬時の判断で難局を突破します。世界を自らの足で確かめ、実利を掴み取る勝負強さを持っています。\n\n【未来への使命】常に新しい風を一族に吹き込むこと。現場で培った「生きた知恵」を次代へ継承し、変化を恐れぬ開拓者であれ。" },
+        "ENFP": { name: "変幻自在の紋", desc: "【家門の精神】「作りかけのものをそのままにする」という、溢れる情熱と次の可能性への期待を「机の上の未完成」に託した紋です。\n\n【血統の特質】自由を愛し、理想を追い求め、常に新しい自分であろうとする探検家の家系です。固定観念に縛られず、家族の多様な夢を全肯定します。その瑞々しい感性が、一族の可能性を無限に広げます。\n\n【未来への使命】完遂することよりも、夢を絶やさないこと。其方の純粋な情熱こそが、一族の心を永遠に若々しく保つ秘薬となります。" },
+        "ISTJ": { name: "謹厳実直の紋", desc: "【家門の精神】「説明書をちゃんと読む」という、確実性と伝統への敬意を「説明書」の意匠に込めた紋です。\n\n【血統の特質】冷静沈着、かつ責任感の化身。一歩一歩、石橋を叩いて渡るような堅実さで、代々の資産と名誉を完璧に守り抜く家系です。記憶力に優れ、先人の教えを忠実に守ることで安定した繁栄を築きます。\n\n【未来への使命】「継続は力なり」を体現し続けること。其方の揺るぎなき歩みが、一族にとって最も安全な道標となります。" },
+        "INTP": { name: "沈思探究の紋", desc: "【家門の精神】「各部屋で趣味を楽しむ」という、個の自律と高度な知的好奇心を「各部屋の趣味」に象徴させた紋です。\n\n【血統の特質】論理的な整合性を追求し、独自の世界観を構築する知的な家系です。群れることを好まず、互いの知的な領域を尊重することで高め合います。世俗の流行には無関心であり、本質的な真理のみを求めます。\n\n【未来への使命】知の探究を止めぬこと。一族から生まれる独創的な知恵が、やがて時代を変える力となります。" },
+        "INTJ": { name: "叡智戦略の紋", desc: "【家門の精神】「必要なものがすぐ見つかる」という、究極の合理性と整頓の美学を「整頓と棚」に込めた紋です。\n\n【血統の特質】長期的なビジョンを持ち、盤石の未来を設計する戦略家の家系です。無駄を極限まで排除し、最小の力で最大の成果を出すための仕組み作りに長けています。家族に対しても、自立と知性を求めます。\n\n【未来への使命】「知の研鑽」を家訓とし、常に数手先を見据えて行動すること。其方の冷徹なまでの判断が、一族を至高の座へと導きます。" },
+        "ISFP": { name: "自然逍遥の紋", desc: "【家門の精神】「植物を育てている」という、日々の小さな成長を愛でる優しさを「観葉植物」に託した紋です。\n\n【血統の特質】言葉以上に「感性」で繋がり、調和と美を愛する芸術家的な家系です。自分たちの心地よいペースを崩さず、自然体で生きることを何よりの喜びとします。優しさと柔軟さで、一族の心を癒やします。\n\n【未来への使命】世俗の価値観に染まらず、美しいと感じるものを守り抜くこと。其方の純粋な感性が、一族を平和な安らぎへと導きます。" },
+        "ISFJ": { name: "清廉潔白の紋", desc: "【家門の精神】「毎週掃除を欠かさない」という、清らかな規律と一族への無償の献身を「ほうき」に象徴させた紋です。\n\n【血統の特質】伝統を守り、他者のニーズを察して動く、一族の守護者のような家系です。目立たぬ場所での丁寧な仕事、変わらぬ愛情こそが、家族を精神的に支える屋台骨となっています。信頼と安定の象徴です。\n\n【未来への使命】日常という名の「儀式」を絶やさないこと。其方の清廉な献身が、一族に徳を積み、永きにわたる平穏をもたらします。" },
+        "ISTP": { name: "百工技芸の紋", desc: "【家門の精神】「壊れたものを自分で直そうとする」という、実力至上主義と独立心を「レンチ」に刻んだ紋です。\n\n【血統の特質】余計な言葉は使わず、背中で語り、結果で示す実力派の家系です。手先の器用さだけでなく、複雑な状況を自らの手で解きほぐす冷静な実務能力を持っています。独立独歩、己の腕のみを信じて生き抜きます。\n\n【未来への使命】技術を磨き、何者にも頼らずに自立する強さを次代へ伝えること。其方の実戦能力こそが、一族の最強の防衛策となります。" }
+    };
+
+    let scores = { E:0, I:0, S:0, N:0, T:0, F:0, J:0, P:0 };
+    let currentIdx = 0;
+
+    function startQuiz() {
+        document.getElementById("screen-start").style.display = "none";
+        document.getElementById("screen-quiz").style.display = "block";
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const quizScreen = document.getElementById("screen-quiz");
+        const q = questions[currentIdx];
+        
+        quizScreen.classList.add("fade-hidden");
+        
+        setTimeout(() => {
+            document.getElementById("q-text").innerText = q.q;
+            const optCont = document.getElementById("options");
+            optCont.innerHTML = "";
+            q.a.forEach(ans => {
+                const btn = document.createElement("button");
+                btn.className = "btn-modern";
+                btn.innerText = ans[0];
+                btn.onclick = () => handleAnswer(ans[1]);
+                optCont.appendChild(btn);
+            });
+            quizScreen.classList.remove("fade-hidden");
+        }, 1000); // 1秒かけてゆったり切り替え
+    }
+
+    function handleAnswer(type) {
+        scores[type]++;
+        currentIdx++;
+        if(currentIdx < questions.length) {
+            showQuestion();
+        } else {
+            showLoading();
+        }
+    }
+
+    function showLoading() {
+        document.getElementById("screen-quiz").style.display = "none";
+        document.getElementById("screen-loading").style.display = "block";
+        setTimeout(showResult, 3000);
+    }
+
+    function typeWriter(text, elementId, speed = 40) {
+        let i = 0; const ele = document.getElementById(elementId); ele.innerHTML = "";
+        function type() { if (i < text.length) { ele.innerHTML += text.charAt(i) === "\n" ? "<br>" : text.charAt(i); i++; setTimeout(type, speed); } }
+        type();
+    }
+
+    function showResult() {
+        document.getElementById("screen-loading").style.display = "none";
+        document.getElementById("screen-result").style.display = "block";
+        const typeStr = (scores.E >= scores.I ? "E" : "I") + (scores.S >= scores.N ? "S" : "N") + (scores.T >= scores.F ? "T" : "F") + (scores.J >= scores.P ? "J" : "P");
+        const data = kamonData[typeStr];
+        
+        const imgPath = typeStr.toLowerCase() + ".png";
+        document.getElementById("res-img").src = imgPath; 
+        document.getElementById("res-name").innerText = data.name;
+        
+        const downloadBtn = document.getElementById("download-btn");
+        downloadBtn.onclick = () => {
+            const link = document.createElement("a");
+            link.href = imgPath;
+            link.download = data.name + ".png";
+            link.click();
+        };
+
+        createGoldDust();
+        typeWriter(data.desc, "res-desc");
+    }
+</script>
+</body>
+</html>
